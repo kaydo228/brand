@@ -53,16 +53,20 @@ h1 span { display: block; margin-top: .13em; color: #c4c6ca; background: linear-
   content: ''; position: absolute; inset: 3%; pointer-events: none;
   background: radial-gradient(ellipse at 52% 54%, #090a0d8c 0%, #0c0d104d 34%, transparent 67%);
 }
-.metal__surface, .metal__fallback { position: absolute; inset: 0; width: 100%; height: 100%; }
-.metal__surface { display: block; opacity: 0; }
-.metal--rendered .metal__surface { opacity: 1; }
-.metal--rendered .metal__fallback { display: none; }
-.metal__fallback { overflow: hidden; mask-image: radial-gradient(ellipse, black 62%, transparent 100%); }
-.metal__fallback i { position: absolute; width: 70%; height: 68%; left: 15%; top: 16%; border-radius: 45% 59% 43% 54%; border: clamp(22px,6vw,70px) solid #dcdce2; border-color: #dbdce2 #3a3c43 #a2aab8 #343946; box-shadow: inset 0 9px 22px #000, inset 0 -12px 30px #f7f8ff66, 0 15px 25px #0008; transform: rotate(32deg) skew(-7deg); }
-.metal__fallback i:nth-child(2) { border-width: 16px; transform: rotate(92deg) scale(1.02); opacity: .63; }
-.metal__fallback i:nth-child(3) { border-width: 7px; transform: rotate(-17deg) scale(.96); opacity: .4; }
-.metal__avatar { z-index: 3; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); display: grid; place-items: center; width: clamp(76px,10.4vw,129px); aspect-ratio: 1; border-radius: 50%; background: linear-gradient(145deg,#26282d,#0d0e10 56%); box-shadow: 0 0 0 1px #adafb6a0, 0 0 0 6px #0e101562, inset 0 1px 1px #ffffff40, 0 15px 30px #000c; }
-.hero-avatar { display: block; width: 86%; height: auto; filter: drop-shadow(0 2px 6px #000b); }
+ .metal__mount {
+  position: absolute; z-index: 3; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  --medallion: clamp(178px, 23.5vw, 309px);
+  display: grid; place-items: center;
+}
+.metal__avatar {
+  display: grid; place-items: center; width: var(--medallion); aspect-ratio: 1; border-radius: 50%;
+  border: 1px solid #838793b8;
+  background:
+    repeating-linear-gradient(169deg, transparent 0 3px, #d9deff08 4px, transparent 5px 8px),
+    radial-gradient(ellipse at 38% 27%, #44474d, #22242b 34%, #111316 70%);
+  box-shadow: inset 0 0 32px #000b, inset 0 0 0 13px #dfe1e30d, 0 0 0 7px #14151961, 0 21px 42px #000b;
+}
+.hero-avatar { display: block; width: 61%; height: auto; filter: drop-shadow(0 3px 8px #000b); }
 .links { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1fr); gap: clamp(32px, 6vw, 94px); padding: 23px 0 30px; border-top: 1px solid var(--line); }
 .links__header h2 { margin: 12px 0 0; font-size: 11px; font-weight: 400; color: var(--muted); }
 .links__rows { display: grid; gap: 9px; }
@@ -91,10 +95,34 @@ h1 span { display: block; margin-top: .13em; color: #c4c6ca; background: linear-
   .lede { max-width: 330px; margin-top: 19px; }
   .bio { line-height: 1.55; }
   .metal { min-height: 0; aspect-ratio: 1.15; }
-  .metal__avatar { width: clamp(61px,23vw,115px); }
+  .metal__mount { --medallion: clamp(146px, 50vw, 230px); }
   .links { grid-template-columns: 1fr; gap: 15px; padding: 17px 0 24px; }
   .links__header h2 { margin: 0; }
   .link { padding: 10px 12px; gap: 10px; }
   .footer { min-height: 59px; font-size: 9px; letter-spacing: .07em; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001ms !important; transition-duration: .001ms !important; scroll-behavior: auto !important; } .link:hover, .link:hover .link__arrow { transform: none; } }
+
+/* React Bits handles the edge light. The link still reads and works without WebGL. */
+.link.specular-button { display: block; border: 1px solid #52545b; border-radius: 6px; justify-content: initial; letter-spacing: normal; }
+.link.specular-button > .specular-button__label {
+  width: 100%; display: grid; grid-template-columns: 39px minmax(0,1fr) max-content 19px;
+  align-items: center; gap: 13px; min-height: 48px;
+}
+.link.specular-button:hover { border-color: #9aa967; }
+.link.specular-button:hover .link__arrow, .link.specular-button:focus-visible .link__arrow { color: #dfff24; }
+.link.specular-button:focus-visible { outline: 2px solid #dfff24; outline-offset: 4px; }
+@media (max-width: 880px) { .link.specular-button > .specular-button__label { grid-template-columns: 39px minmax(0,1fr) 19px; } }
+@media (max-width: 660px) { .link.specular-button > .specular-button__label { gap: 10px; } }
+body { overflow-x: clip; }
+.metal__mount .metal-fx-root {
+  width: var(--medallion); height: var(--medallion);
+  border-radius: 50%; background-color: #131519;
+}
+.metal__mount .metal-fx-root .metal__avatar {
+  width: calc(var(--medallion) - clamp(40px, 5vw, 58px));
+  border-color: #73778280;
+  box-shadow: inset 0 0 28px #000b, 0 8px 17px #0008;
+}
+
+.site { overflow-x: clip; }

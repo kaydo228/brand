@@ -1,6 +1,7 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ChromeStudy } from './metal.js';
+import { MetalFx } from 'metal-fx';
+import SpecularButton from './vendor/react-bits/SpecularButton.jsx';
 import './style.css';
 
 const links = [
@@ -18,18 +19,34 @@ function Icon({ name }) {
 }
 
 function Metal() {
-  const panel = useRef(null);
+  const pointerTimer = useRef(0);
+  const reduce = useRef(window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  const [paused, setPaused] = useState(reduce.current);
+  function wake(ms) {
+    if (reduce.current) return;
+    clearTimeout(pointerTimer.current);
+    setPaused(false);
+    pointerTimer.current = window.setTimeout(() => setPaused(true), ms);
+  }
   useEffect(() => {
-    const study = ChromeStudy(panel.current);
-    if (!study) return;
-    const figure = panel.current;
-    figure.classList.add('metal--rendered');
-    return () => { figure.classList.remove('metal--rendered'); study.destroy(); };
+    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const onPreference = ({ matches }) => {
+      reduce.current = matches;
+      if (matches) { clearTimeout(pointerTimer.current); setPaused(true); }
+      else wake(800);
+    };
+    media.addEventListener('change', onPreference);
+    wake(3900);
+    return () => { clearTimeout(pointerTimer.current); media.removeEventListener('change', onPreference); };
   }, []);
-  return <figure className="metal" ref={panel}>
-    <div className="metal__fallback" aria-hidden="true"><i /><i /><i /></div>
-    <canvas className="metal__surface" aria-hidden="true" />
-    <div className="metal__avatar"><Logo /></div>
+  return <figure className="metal" onPointerEnter={() => wake(1400)} onPointerLeave={() => wake(650)}>
+    <div className="metal__mount">
+      <MetalFx variant="circle" preset="silver" theme="dark" strength={0.96} ringCssPx={24}
+        shaderScale={1.4} scale={1.6} glowGain={0.65} paused={paused}
+        normalizeHostStyles={false} innerShadow={{ alpha: 0.55, blur: 1.4, offsetY: 2 }}>
+        <div className="metal__avatar"><Logo /></div>
+      </MetalFx>
+    </div>
   </figure>;
 }
 
@@ -49,13 +66,15 @@ function App() {
       </div>
       <section className="links" aria-labelledby="links">
         <div className="links__header"><h2 id="links" className="mono">02 / ССЫЛКИ</h2></div>
-        <div className="links__rows">{links.map(({ title, detail, handle, href, icon }, i) =>
-          <a className="link" key={title} href={href}>
+        <div className="links__rows">{links.map(({ title, detail, handle, href, icon }) =>
+          <SpecularButton as="a" className="link" key={title} href={href} radius={6}
+            lineColor="#dfff24" intensity={1.55} idleIntensity={0.12} baseColor="#575d50"
+            shineSize={8} shineFade={25} thickness={1.35} proximity={95} glow={0.64}>
             <span className="link__icon"><Icon name={icon} /></span>
             <span className="link__copy"><strong>{title}</strong><span>{detail}</span></span>
             <span className="link__handle mono">{handle}</span>
             <svg className="link__arrow" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 18 18 6M8 6h10v10" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round"/></svg>
-          </a>
+          </SpecularButton>
         )}</div>
       </section>
     </main>
