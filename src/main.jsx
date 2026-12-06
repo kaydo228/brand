@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ChromeStudy } from './metal.js';
 import './style.css';
@@ -19,32 +19,17 @@ function Icon({ name }) {
 
 function Metal() {
   const panel = useRef(null);
-  const scene = useRef(null);
-  const [enabled, setEnabled] = useState(false);
-  const [paused, setPaused] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   useEffect(() => {
     const study = ChromeStudy(panel.current);
     if (!study) return;
-    scene.current = study;
-    setEnabled(true);
-    const media = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const onPreference = (e) => setPaused(e.matches);
-    media.addEventListener('change', onPreference);
-    return () => { media.removeEventListener('change', onPreference); study.destroy(); };
+    const figure = panel.current;
+    figure.classList.add('metal--rendered');
+    return () => { figure.classList.remove('metal--rendered'); study.destroy(); };
   }, []);
-  useEffect(() => { scene.current?.pause(paused); }, [paused, enabled]);
-  return <figure className={'metal' + (enabled ? ' metal--rendered' : '')} ref={panel}>
+  return <figure className="metal" ref={panel}>
     <div className="metal__fallback" aria-hidden="true"><i /><i /><i /></div>
     <canvas className="metal__surface" aria-hidden="true" />
-    <div className="metal__grain" aria-hidden="true" />
-    <figcaption className="metal__caption mono"><span>01 / LIQUID METAL</span></figcaption>
     <div className="metal__avatar"><Logo /></div>
-    <div className="metal__bottom mono">
-      <span>WANTED<span className="metal__divider">/</span>404</span>
-      {enabled && <button className="motion" type="button" onClick={() => setPaused(!paused)} aria-label={paused ? 'Запустить анимацию' : 'Приостановить анимацию'}>
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">{paused ? <path d="m9 6 9 6-9 6Z" fill="currentColor" /> : <path d="M9 7v10m6-10v10" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />}</svg>
-      </button>}
-    </div>
   </figure>;
 }
 

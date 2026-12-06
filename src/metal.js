@@ -44,7 +44,9 @@ void main() {
     d+=s;
   }
   vec3 color=bg;
+  float opacity=0.;
   if(hit>.5){
+    opacity=1.;
     vec3 p=origin+ray*d;
     vec2 h=vec2(.002,0.);
     vec3 n=normalize(vec3(body(p+h.xyy)-body(p-h.xyy),body(p+h.yxy)-body(p-h.yxy),body(p+h.yyx)-body(p-h.yyx)));
@@ -55,13 +57,13 @@ void main() {
     color+=.055*max(dot(n,normalize(vec3(-.6,.7,.1))),0.);
     color+=grit*.038;
   }
-  gl_FragColor=vec4(clamp(color,0.,1.),1.);
+  gl_FragColor=vec4(clamp(color,0.,1.),opacity);
 }
 `;
 export function ChromeStudy(panel) {
   const canvas = panel?.querySelector('canvas');
   let gl;
-  try { gl = canvas?.getContext('webgl', { alpha: false, antialias: false, powerPreference: 'low-power' }); } catch { return null; }
+  try { gl = canvas?.getContext('webgl', { alpha: true, premultipliedAlpha: false, antialias: true, powerPreference: 'low-power' }); } catch { return null; }
   if (!gl) return null;
   const program = gl.createProgram();
   const shaders = [];
@@ -91,7 +93,10 @@ export function ChromeStudy(panel) {
   const size = gl.getUniformLocation(program, 'size');
   const time = gl.getUniformLocation(program, 'time');
   const aim = gl.getUniformLocation(program, 'aim');
-  let id = 0, last = 0, elapsed = 0, paused = matchMedia('(prefers-reduced-motion: reduce)').matches, visible = true;
+  const media = matchMedia('(prefers-reduced-motion: reduce)');
+  let id = 0, last = 0, elapsed = 0, visible = true;
+  let animateUntil = performance.now() + 4200;
+  let moving = !media.matches;
   let x = 0, y = 0, tx = 0, ty = 0;
   function paint() {
     gl.uniform2f(size, canvas.width, canvas.height);
@@ -106,8 +111,9 @@ export function ChromeStudy(panel) {
     canvas.height = Math.max(1, Math.round(box.height * scale));
     gl.viewport(0, 0, canvas.width, canvas.height); paint();
   }
+  const active = (now) => moving && visible && !document.hidden && now < animateUntil;
   function tick(now) {
-    if (paused || !visible || document.hidden) { id = 0; last = 0; return; }
+    if (!active(now)) { id = 0; last = 0; return; }
     if (!last || now - last >= 39) {
       elapsed += last ? Math.min((now - last) / 1000, .08) : 0;
       last = now;
@@ -116,15 +122,20 @@ export function ChromeStudy(panel) {
     id = requestAnimationFrame(tick);
   }
   function sync() {
-    if (!paused && visible && !document.hidden && !id) id = requestAnimationFrame(tick);
-    else if ((paused || !visible || document.hidden) && id) { cancelAnimationFrame(id); id = 0; last = 0; }
+    const running = active(performance.now());
+    if (running && !id) id = requestAnimationFrame(tick);
+    else if (!running && id) { cancelAnimationFrame(id); id = 0; last = 0; }
   }
   const pointer = (e) => {
+    if (!moving) return;
     const r = panel.getBoundingClientRect();
     tx = (e.clientX - r.left) / r.width * 2 - 1;
     ty = (e.clientY - r.top) / r.height * 2 - 1;
+    animateUntil = Math.max(animateUntil, performance.now() + 700); sync();
   };
-  const reset = () => { tx = 0; ty = 0; };
+  const reset = () => { tx = 0; ty = 0; animateUntil = Math.max(animateUntil, performance.now() + 700); sync(); };
+  const onPreference = (e) => { moving = !e.matches; if (moving) animateUntil = performance.now() + 900; sync(); };
+  media.addEventListener('change', onPreference);
   const watch = new ResizeObserver(resize); watch.observe(panel); resize();
   const intersection = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; sync(); });
   intersection.observe(panel);
@@ -132,11 +143,11 @@ export function ChromeStudy(panel) {
   document.addEventListener('visibilitychange', sync);
   sync();
   return {
-    pause(next) { paused = next; sync(); },
     destroy() {
       cancelAnimationFrame(id); watch.disconnect(); intersection.disconnect();
       panel.removeEventListener('pointermove', pointer); panel.removeEventListener('pointerleave', reset);
       document.removeEventListener('visibilitychange', sync);
+      media.removeEventListener('change', onPreference);
       gl.deleteBuffer(buffer); shaders.forEach((s) => gl.deleteShader(s)); gl.deleteProgram(program);
     },
   };
